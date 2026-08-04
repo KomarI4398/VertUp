@@ -1,11 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:govnolda/models/quest.dart';
-import 'package:govnolda/models/user_profile.dart';
+import '../models/quest.dart';
+import '../models/user_profile.dart';
 
 class QuestController extends ChangeNotifier {
   static const int xpPerLevel = 100;
@@ -31,7 +32,6 @@ class QuestController extends ChangeNotifier {
   List<Quest> _customQuests = [];
   List<Quest> _globalQuests = [];
 
-  // Жесткие базовые дефолты
   String _username = 'Игрок';
   String _avatarAsset = '🥷';
   String _profileTitle = 'Разрушитель реальности';
@@ -160,7 +160,6 @@ class QuestController extends ChangeNotifier {
     _streak = _prefs?.getInt('streak') ?? 0;
     _lastCompletedDate = _prefs?.getString('lastCompletedDate');
     
-    // Подгружаем кэш, если его нет — сохраняем дефолтные значения
     _username = _prefs?.getString('username') ?? _username;
     _avatarAsset = _prefs?.getString('avatarAsset') ?? _avatarAsset;
     _profileTitle = _prefs?.getString('profileTitle') ?? _profileTitle;
@@ -209,24 +208,29 @@ class QuestController extends ChangeNotifier {
 
     final String newSquadId = 'SQ-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     
-    await _firestore.collection('squads').doc(newSquadId).set({
-      'questTitle': todayNormalQuest.titleRu,
-      'questDesc': todayNormalQuest.descriptionRu,
-      'streak': 0,
-      'lastUpdateDate': '',
-      'members': {
-        user.uid: {
-          'name': _username,
-          'avatar': _avatarAsset,
-          'ready': false,
+    try {
+      await _firestore.collection('squads').doc(newSquadId).set({
+        'questTitle': todayNormalQuest.titleRu,
+        'questDesc': todayNormalQuest.descriptionRu,
+        'streak': 0,
+        'lastUpdateDate': '',
+        'members': {
+          user.uid: {
+            'name': _username,
+            'avatar': _avatarAsset,
+            'ready': false,
+          }
         }
-      }
-    });
+      });
 
-    _currentSquadId = newSquadId;
-    await _prefs?.setString('currentSquadId', newSquadId);
-    listenToSquadUpdates();
-    return newSquadId;
+      _currentSquadId = newSquadId;
+      await _prefs?.setString('currentSquadId', newSquadId);
+      listenToSquadUpdates();
+      return newSquadId;
+    } catch (e) {
+      debugPrint("Ошибка создания сквада: $e");
+      return null;
+    }
   }
 
   Future<bool> joinSquad(String squadId) async {
@@ -316,6 +320,8 @@ class QuestController extends ChangeNotifier {
         _squadMembers = data['members'] ?? {};
         notifyListeners(); 
       }
+    }, onError: (e) {
+      debugPrint("Ошибка подписки на сквад: $e");
     });
   }
 
@@ -326,38 +332,42 @@ class QuestController extends ChangeNotifier {
     final todayStr = _dateKey(DateTime.now());
     final docRef = _firestore.collection('squads').doc(_currentSquadId);
 
-    await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(docRef);
-      if (!snapshot.exists) return;
+    try {
+      await _firestore.runTransaction((transaction) async {
+        final snapshot = await transaction.get(docRef);
+        if (!snapshot.exists) return;
 
-      final data = snapshot.data()!;
-      Map<String, dynamic> currentMembers = Map<String, dynamic>.from(data['members'] ?? {});
-      
-      if (currentMembers.containsKey(user.uid)) {
-        currentMembers[user.uid]['ready'] = true;
-        transaction.update(docRef, {'members': currentMembers});
-      }
-
-      bool allReady = true;
-      currentMembers.forEach((key, value) {
-        if (value['ready'] == false) allReady = false;
-      });
-
-      final String lastUpdateDate = data['lastUpdateDate'] ?? '';
-
-      if (allReady && lastUpdateDate != todayStr) {
-        int currentStreak = data['streak'] ?? 0;
-        transaction.update(docRef, {
-          'streak': currentStreak + 1,
-          'lastUpdateDate': todayStr,
-        });
+        final data = snapshot.data()!;
+        Map<String, dynamic> currentMembers = Map<String, dynamic>.from(data['members'] ?? {});
         
+        if (currentMembers.containsKey(user.uid)) {
+          currentMembers[user.uid]['ready'] = true;
+          transaction.update(docRef, {'members': currentMembers});
+        }
+
+        bool allReady = true;
         currentMembers.forEach((key, value) {
-          currentMembers[key]['ready'] = false;
+          if (value['ready'] == false) allReady = false;
         });
-        transaction.update(docRef, {'members': currentMembers});
-      }
-    });
+
+        final String lastUpdateDate = data['lastUpdateDate'] ?? '';
+
+        if (allReady && lastUpdateDate != todayStr) {
+          int currentStreak = data['streak'] ?? 0;
+          transaction.update(docRef, {
+            'streak': currentStreak + 1,
+            'lastUpdateDate': todayStr,
+          });
+          
+          currentMembers.forEach((key, value) {
+            currentMembers[key]['ready'] = false;
+          });
+          transaction.update(docRef, {'members': currentMembers});
+        }
+      });
+    } catch (e) {
+      debugPrint("Ошибка завершения командного квеста: $e");
+    }
   }
 
   Future<void> _loadGlobalQuests() async {
@@ -380,31 +390,6 @@ class QuestController extends ChangeNotifier {
     }
   }
 
-  Future<void> addGlobalQuest({
-    required String titleRu, 
-    required String descriptionRu, 
-    required int xp,
-    bool isHardcore = false,
-  }) async {
-    try {
-      final id = 'global_${DateTime.now().millisecondsSinceEpoch}';
-      await _firestore.collection('global_quests').doc(id).set({
-        'titleRu': titleRu,
-        'titleEn': titleRu,
-        'descriptionRu': descriptionRu,
-        'descriptionEn': descriptionRu,
-        'xpReward': xp,
-        'isHardcore': isHardcore,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      await _loadGlobalQuests();
-      notifyListeners();
-    } catch (e) {
-      debugPrint("Ошибка публикации глобального квеста: $e");
-    }
-  }
-
-  // Усиленный метод синхронизации для предотвращения сброса аватаров
   Future<void> _syncWithCloud() async {
     final user = _auth.currentUser;
     if (user == null) return;
@@ -416,15 +401,13 @@ class QuestController extends ChangeNotifier {
         _xp = data['xp'] ?? _xp;
         _streak = data['streak'] ?? _streak;
         
-        // Скачиваем данные из Firestore, но если там null — оставляем локальные дефолтные
         _username = data['username'] ?? _username;
         _avatarAsset = data['avatarAsset'] ?? _avatarAsset;
         _profileTitle = data['title'] ?? _profileTitle;
         
         await _saveAll();
-        notifyListeners(); // Принудительно заставляем интерфейс обновиться
+        notifyListeners();
       } else {
-        // Если документа еще не было в облаке, выгружаем туда дефолтные значения
         await _updateCloudProfile();
       }
     } catch (e) {
@@ -448,54 +431,103 @@ class QuestController extends ChangeNotifier {
         final user = _auth.currentUser;
         if (user != null) {
           final docRef = _firestore.collection('squads').doc(_currentSquadId);
-          _firestore.runTransaction((transaction) async {
-            final snap = await transaction.get(docRef);
-            if (snap.exists) {
-              Map<String, dynamic> members = Map<String, dynamic>.from(snap.data()!['members'] ?? {});
-              if (members.containsKey(user.uid)) {
-                members[user.uid]['name'] = _username;
-                members[user.uid]['avatar'] = _avatarAsset;
-                transaction.update(docRef, {'members': members});
+          try {
+            _firestore.runTransaction((transaction) async {
+              final snap = await transaction.get(docRef);
+              if (snap.exists) {
+                Map<String, dynamic> members = Map<String, dynamic>.from(snap.data()!['members'] ?? {});
+                if (members.containsKey(user.uid)) {
+                  members[user.uid]['name'] = _username;
+                  members[user.uid]['avatar'] = _avatarAsset;
+                  transaction.update(docRef, {'members': members});
+                }
               }
-            }
-          });
+            });
+          } catch (e) {
+            debugPrint("Ошибка обновления аватара в скваде: $e");
+          }
         }
       }
     }
   }
 
   void _loadCustomQuests() {
-    final list = _prefs?.getStringList('custom_quests_keys') ?? [];
-    _customQuests = list.map((qStr) {
-      final parts = qStr.split('|');
-      return Quest(
-        id: parts[0],
-        titleRu: parts[1],
-        titleEn: parts[1],
-        descriptionRu: parts[2],
-        descriptionEn: parts[2],
-        xpReward: int.parse(parts[3]),
-        isHardcore: false,
-        isCustom: true,
-      );
-    }).toList();
+    final list = _prefs?.getStringList('custom_quests_json') ?? [];
+    if (list.isNotEmpty) {
+      _customQuests = list.map((item) {
+        try {
+          return Quest.fromJson(jsonDecode(item) as Map<String, dynamic>);
+        } catch (_) {
+          return null;
+        }
+      }).whereType<Quest>().toList();
+    } else {
+      // Поддержка старого формата разделения через '|'
+      final oldList = _prefs?.getStringList('custom_quests_keys') ?? [];
+      _customQuests = oldList.map((qStr) {
+        final parts = qStr.split('|');
+        if (parts.length >= 4) {
+          return Quest(
+            id: parts[0],
+            titleRu: parts[1],
+            titleEn: parts[1],
+            descriptionRu: parts[2],
+            descriptionEn: parts[2],
+            xpReward: int.tryParse(parts[3]) ?? 20,
+            isHardcore: false,
+            isCustom: true,
+          );
+        }
+        return null;
+      }).whereType<Quest>().toList();
+      _saveCustomQuests();
+    }
+  }
+
+  Future<void> _saveCustomQuests() async {
+    final list = _customQuests.map((q) => jsonEncode(q.toJson())).toList();
+    await _prefs?.setStringList('custom_quests_json', list);
   }
 
   Future<void> addCustomQuest(String title, String desc, int xp) async {
     final id = 'custom_${DateTime.now().millisecondsSinceEpoch}';
-    final qStr = '$id|$title|$desc|$xp';
-    final list = _prefs?.getStringList('custom_quests_keys') ?? [];
-    list.add(qStr);
-    await _prefs?.setStringList('custom_quests_keys', list);
-    _loadCustomQuests();
+    final quest = Quest(
+      id: id,
+      titleRu: title,
+      titleEn: title,
+      descriptionRu: desc,
+      descriptionEn: desc,
+      xpReward: xp,
+      isHardcore: xp > 40,
+      isCustom: true,
+    );
+    _customQuests.add(quest);
+    await _saveCustomQuests();
+    
+    // Если сегодня не было активного квеста или открываем этот, сделаем его текущим
+    _todayNormalQuestId = id;
+    await _prefs?.setString('todayNormalQuestId', id);
+    _questRevealed = true;
+    await _prefs?.setBool('questRevealed', true);
+    
+    notifyListeners();
+  }
+
+  Future<void> addCustomQuestFromQuest(Quest quest) async {
+    _customQuests.add(quest);
+    await _saveCustomQuests();
+    
+    _todayNormalQuestId = quest.id;
+    await _prefs?.setString('todayNormalQuestId', quest.id);
+    _questRevealed = true;
+    await _prefs?.setBool('questRevealed', true);
+
     notifyListeners();
   }
 
   Future<void> deleteCustomQuest(String id) async {
-    final list = _prefs?.getStringList('custom_quests_keys') ?? [];
-    list.removeWhere((element) => element.startsWith('$id|'));
-    await _prefs?.setStringList('custom_quests_keys', list);
-    _loadCustomQuests();
+    _customQuests.removeWhere((q) => q.id == id);
+    await _saveCustomQuests();
     notifyListeners();
   }
 
@@ -569,9 +601,13 @@ class QuestController extends ChangeNotifier {
     await _prefs?.remove('hardcoreQuestId');
 
     if (isOnline) {
-      await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
-        'current_quest_id': _todayNormalQuestId,
-      }, SetOptions(merge: true));
+      try {
+        await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
+          'current_quest_id': _todayNormalQuestId,
+        }, SetOptions(merge: true));
+      } catch (e) {
+        debugPrint("Ошибка обновления квеста дня: $e");
+      }
     }
   }
 
@@ -594,14 +630,18 @@ class QuestController extends ChangeNotifier {
     final user = _auth.currentUser;
     if (user == null) return;
 
-    await _firestore.collection('users').doc(user.uid).set({
-      'username': _username,
-      'avatarAsset': _avatarAsset,
-      'title': _profileTitle,
-      'xp': _xp,
-      'streak': _streak,
-      'lastActive': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    try {
+      await _firestore.collection('users').doc(user.uid).set({
+        'username': _username,
+        'avatarAsset': _avatarAsset,
+        'title': _profileTitle,
+        'xp': _xp,
+        'streak': _streak,
+        'lastActive': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("Ошибка обновления профиля в облаке: $e");
+    }
   }
 
   String _dateKey(DateTime date) => '${date.year}-${date.month}-${date.day}';

@@ -1,4 +1,4 @@
-package com.example.govnolda
+package com.example.vertup
 
 import io.flutter.embedding.android.FlutterActivity
 

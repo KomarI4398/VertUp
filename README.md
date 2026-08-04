@@ -1,17 +1,98 @@
-# VertUp
+# VertUp 🚀 — Level Up Your Real Life
 
-A new Flutter project.
+**VertUp** — это мобильное приложение для геймификации повседневной жизни, превращающее ваши ежедневные дела, привычки и цели в увлекательные киберпанк-квесты. Прокачивайте уровень в реальной жизни, зарабатывайте XP, удерживайте огонёк стрика и соревнуйтесь в командных синдикатах с друзьями!
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## ✨ Основные возможности (Features)
 
-A few resources to get you started if this is your first Flutter project:
+### 🎲 Ежедневные квесты (Daily Quests)
+- **Случайные задания**: Каждое утро открывается уникальный квест из разных категорий (продуктивность, спорт, осознанность, практические навыки).
+- **Хардкор-режим / Режим паники**: Если задание кажется слишком легким или скучным, задействуйте «Панику» и получите высоконагруженный хардкор-боссфайт.
+- **Опыт и Уровни**: За каждое выполненное задание начисляются XP. Набирайте опыт и повышайте свой уровень с новыми титулами.
+- **Огонёк Стрика**: Выполняйте квесты ежедневно без пропусков, чтобы поддерживать личную серию побед.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+### ⚡ ИИ-Генератор квестов (AI Quest Crafting)
+- **Кастомный крафт**: Генерируйте уникальные персональные квесты под выбранный вектор прокачки (Учеба, Навыки, Фитнес, На улице, Быт, Менталка).
+- **Гибкие фильтры**: Возможность исключать нежелательные категории из генерации.
+- **Дневной лимит**: Защита от перегорания — до 2 сгенерированных квестов в день.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 🏆 Лидерборд и Командные Синдикаты (Leaderboard & Team Syndicates)
+- **Глобальный рейтинг**: Онлайн-таблица лидеров с рангами (🥇 Gold, 🥈 Silver, 🥉 Bronze), уровнями и очками XP.
+- **Командные синдикаты (Squads)**: Создавайте закрытые группы по коду или присоединяйтесь к отрядам друзей.
+- **Общий командный стрик**: Совместное выполнение контрактов зажигает общий огонёк отряда.
+
+### 🎨 Кастомизация и Темы (Customization & Themes)
+- **Кастомные темы оформления**:
+  - 🟢 **Киберпанк (Cyber Green)**
+  - 🌅 **Закат (Dark Sunset)**
+  - ☕ **Шоколад (Dark Chocolate)**
+  - ⚡ **Неон (Dark Neon)**
+- **Выбор Аваторов**: Коллекция аваторов и настраиваемые профили.
+- **Двуязычность**: Полноценная поддержка **Русского** и **Английского** языков (RU / EN).
+
+---
+
+## 🛠 Технологический стек (Tech Stack)
+
+- **Фреймворк**: [Flutter](https://flutter.dev/) (Dart 3.x)
+- **Управление состоянием**: [Provider](https://pub.dev/packages/provider)
+- **Бэкенд и База данных**: [Firebase Auth](https://firebase.google.com/), [Cloud Firestore](https://firebase.google.com/docs/firestore)
+- **Локальное хранилище**: [SharedPreferences](https://pub.dev/packages/shared_preferences)
+- **Дизайн**: Material Design 3 (Dark Cyberpunk Aesthetic)
+
+---
+
+## 📁 Структура проекта (Project Structure)
+
+```
+VertUp/
+├── assets/                  # Иконки и графические ресурсы
+├── lib/
+│   ├── main.dart            # Точка входа в приложение и настройка тем
+│   ├── models/              # Модели данных (Quest, UserProfile)
+│   ├── providers/           # Контроллеры состояния (QuestController, SettingsProvider)
+│   ├── screens/             # Экраны приложения
+│   │   ├── auth_screen.dart        # Авторизация / Регистрация Firebase
+│   │   ├── home_screen.dart        # Главный экран с навигацией
+│   │   ├── quest_tab.dart          # Карточка ежедневного квеста
+│   │   ├── create_quest_tab.dart   # Генерация квестов (ИИ-крафт)
+│   │   ├── leaders_tab.dart        # Топ игроков и Командный Синдикат
+│   │   └── profile_tab.dart        # Профиль, статистика и настройки
+│   └── services/            # Сервисы (AIService)
+├── pubspec.yaml             # Конфигурация зависимостей
+└── README.md                # Документация
+```
+
+---
+
+## 🚀 Запуск и сборка (Getting Started)
+
+1. **Клонируйте репозиторий**:
+   ```bash
+   git clone https://github.com/KomarI4398/VertUp.git
+   cd VertUp
+   ```
+
+2. **Установите зависимости**:
+   ```bash
+   flutter pub get
+   ```
+
+3. **Запустите приложение**:
+   ```bash
+   flutter run
+   ```
+
+4. **Сборка релизного бандла**:
+   ```bash
+   flutter build apk --release
+   ```
+
+---
+
+## 👤 Автор (Developer)
+
+- **GitHub**: [@KomarI4398](https://github.com/KomarI4398)
+
+VertUp — *Level up your real life!*

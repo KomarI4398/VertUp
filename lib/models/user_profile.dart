@@ -15,14 +15,26 @@ class UserProfile {
     required this.streak,
   });
 
+  int get level => (xp ~/ 100) + 1;
+
   factory UserProfile.fromFirestore(Map<String, dynamic> data, String id) {
     return UserProfile(
       uid: id,
-      username: data['username'] ?? 'Игрок',
-      avatarAsset: data['avatarAsset'] ?? '🥷',
-      title: data['title'] ?? 'Новичок',
-      xp: data['xp'] ?? 0,
-      streak: data['streak'] ?? 0,
+      username: data['username'] as String? ?? 'Игрок',
+      avatarAsset: data['avatarAsset'] as String? ?? '🥷',
+      title: data['title'] as String? ?? 'Новичок',
+      xp: (data['xp'] as num?)?.toInt() ?? 0,
+      streak: (data['streak'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'username': username,
+      'avatarAsset': avatarAsset,
+      'title': title,
+      'xp': xp,
+      'streak': streak,
+    };
   }
 }
