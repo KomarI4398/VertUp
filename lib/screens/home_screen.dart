@@ -81,12 +81,11 @@ class _VertUpHomeState extends State<VertUpHome> {
               : PageView(
                   controller: _pageController,
                   physics: const NeverScrollableScrollPhysics(), 
-                  // МЫ УБРАЛИ КЛЮЧЕВОЕ СЛОВО const ОТСЮДА:
-                  children: [
-                    const QuestTab(),
-                    const CreateQuestTab(),
-                    LeadersTab(), // Теперь работает динамически без ошибок компиляции!
-                    const ProfileTab(),
+                  children: const [
+                    QuestTab(),
+                    CreateQuestTab(),
+                    LeadersTab(),
+                    ProfileTab(),
                   ],
                 ),
         ),
@@ -98,15 +97,31 @@ class _VertUpHomeState extends State<VertUpHome> {
           setState(() => _selectedTab = index);
           _pageController.animateToPage(
             index,
-            duration: const Duration(milliseconds: 400),
+            duration: const Duration(milliseconds: 350),
             curve: Curves.easeInOutQuart,
           );
         },
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.style_outlined), selectedIcon: const Icon(Icons.style), label: settings.translate('Квест', 'Quest')),
-          NavigationDestination(icon: const Icon(Icons.build_outlined), selectedIcon: const Icon(Icons.build), label: settings.translate('Крафт', 'Craft')),
-          NavigationDestination(icon: const Icon(Icons.leaderboard_outlined), selectedIcon: const Icon(Icons.leaderboard), label: settings.translate('Лидеры', 'Leaders')),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: settings.translate('Профиль', 'Profile')),
+          NavigationDestination(
+            icon: const Icon(Icons.style_outlined), 
+            selectedIcon: const Icon(Icons.style_rounded), 
+            label: settings.translate('Квест', 'Quest'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.build_outlined), 
+            selectedIcon: const Icon(Icons.build_rounded), 
+            label: settings.translate('Крафт', 'Craft'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.leaderboard_outlined), 
+            selectedIcon: const Icon(Icons.leaderboard_rounded), 
+            label: settings.translate('Лидеры', 'Leaders'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded), 
+            selectedIcon: const Icon(Icons.person_rounded), 
+            label: settings.translate('Профиль', 'Profile'),
+          ),
         ],
       ),
     );

@@ -5,11 +5,16 @@ import 'package:firebase_core/firebase_core.dart';
 import 'providers/quest_controller.dart';
 import 'providers/settings_provider.dart';
 import 'screens/home_screen.dart';
-import 'screens/auth_screen.dart'; // Импортируем наш экран авторизации
+import 'screens/auth_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint("Firebase initialization info: $e");
+  }
+
   runApp(
     MultiProvider(
       providers: [
@@ -80,17 +85,14 @@ class VertUpApp extends StatelessWidget {
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
-          // Пока Firebase проверяет сохраненную сессию, крутим лоадер
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
           
-          // Если токен найден и юзер авторизован — пускаем в приложение
           if (snapshot.hasData) {
             return const VertUpHome();
           }
           
-          // Если токена нет (первый заход или логаут) — открываем экран входа/регистрации
           return const AuthScreen(); 
         },
       ),
